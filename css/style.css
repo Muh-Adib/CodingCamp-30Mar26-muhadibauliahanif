@@ -1,0 +1,57 @@
+/* ── Non-Tailwind overrides ───────────────────────────────────────────────── */
+
+/* JS toggle utility */
+.hidden { display: none !important; }
+
+/* ── Reusable field style (Tailwind @apply not available in CDN mode) ─────── */
+.field {
+  width: 100%;
+  background: #1a1f2e;
+  border: 1.5px solid #1f2330;
+  border-radius: 12px;
+  padding: 11px 14px;
+  font-size: 0.875rem;
+  color: #e2e8f0;
+  outline: none;
+  transition: border-color 0.15s, box-shadow 0.15s;
+  font-family: inherit;
+}
+.field::placeholder { color: #3a4055; }
+.field:focus {
+  border-color: #7c6dfa;
+  box-shadow: 0 0 0 3px rgba(124,109,250,0.12);
+}
+
+/* ── Error message ────────────────────────────────────────────────────────── */
+.err-msg {
+  font-size: 0.72rem;
+  color: #f87171;
+  min-height: 14px;
+  line-height: 1.4;
+}
+
+/* ── Hero gradient card ───────────────────────────────────────────────────── */
+.hero-card {
+  background: linear-gradient(135deg, #1e1560 0%, #0c1f3d 60%, #0a0c10 100%);
+  border: 1px solid rgba(124,109,250,0.2);
+}
+
+/* ── Select dark option fix (Safari) ─────────────────────────────────────── */
+select option { background: #1a1f2e; color: #e2e8f0; }
+
+/* ── Slide-in animation ───────────────────────────────────────────────────── */
+@keyframes slideIn {
+  from { opacity: 0; transform: translateY(-4px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.slide-in { animation: slideIn 0.18s ease; }
+
+/* ── Number input: hide spinners ──────────────────────────────────────────── */
+input[type=number]::-webkit-inner-spin-button,
+input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; }
+input[type=number] { -moz-appearance: textfield; appearance: textfield; }
+
+/* ── Scrollbar (Webkit) ───────────────────────────────────────────────────── */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #1f2330; border-radius: 99px; }

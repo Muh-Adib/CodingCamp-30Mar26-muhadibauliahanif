@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Budget Visualizer</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+          colors: { ink: '#0a0c10', card: '#111318', line: '#1f2330', mute: '#3a4055' },
+          boxShadow: {
+            card: '0 1px 3px rgba(0,0,0,0.4), 0 0 0 1px rgba(255,255,255,0.04)',
+            glow: '0 0 24px rgba(124,109,250,0.18)',
+          }
+        }
+      }
+    }
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+
+<body class="bg-ink text-slate-300 min-h-screen font-sans antialiased">
+
+  <!-- Sticky header -->
+  <header class="sticky top-0 z-10 bg-ink/80 backdrop-blur border-b border-line px-4 py-3 flex items-center justify-between">
+    <div class="flex items-center gap-2.5">
+      <span class="w-7 h-7 rounded-lg bg-violet-600 flex items-center justify-center text-white text-sm font-bold select-none">B</span>
+      <span class="font-semibold text-slate-100 tracking-tight">Budget Visualizer</span>
+    </div>
+    <span id="header-total" class="text-sm font-semibold text-slate-400">$0.00 spent</span>
+  </header>
+
+  <main class="max-w-lg mx-auto px-4 pt-5 pb-16 flex flex-col gap-4">
+
+    <!-- Hero card -->
+    <div class="hero-card rounded-2xl p-5 flex flex-col gap-4 shadow-glow">
+      <div class="flex gap-4 flex-wrap">
+
+        <!-- Total spent -->
+        <div class="flex-1 min-w-[120px]">
+          <p class="text-[11px] font-medium uppercase tracking-widest text-violet-300/70 mb-1">Total Spent</p>
+          <p id="total-balance" class="text-[2.4rem] font-bold leading-none text-white tabular-nums">$0.00</p>
+        </div>
+
+        <!-- Monthly limit -->
+        <div class="flex-1 min-w-[140px] flex flex-col gap-1.5">
+          <p class="text-[11px] font-medium uppercase tracking-widest text-violet-300/70">Monthly Limit</p>
+          <div class="flex items-center gap-2">
+            <span id="limit-display" class="text-base font-semibold text-slate-200">Not set</span>
+            <button id="edit-limit-btn" aria-label="Edit spending limit"
+              class="text-[11px] text-slate-400 border border-slate-600 rounded px-1.5 py-0.5 hover:text-violet-300 hover:border-violet-500 transition-colors">
+              Edit
+            </button>
+          </div>
+          <div id="limit-editor" class="hidden flex gap-2">
+            <input type="number" id="limit-input" placeholder="e.g. 500" min="0" step="1"
+              class="flex-1 bg-white/10 border border-white/20 rounded-lg px-3 py-1.5 text-sm text-white placeholder-white/30 focus:outline-none focus:border-violet-400 transition-colors" />
+            <button id="save-limit-btn"
+              class="bg-violet-600 hover:bg-violet-500 text-white text-xs font-semibold px-3 rounded-lg transition-colors">Save</button>
+          </div>
+          <div class="h-1.5 bg-white/10 rounded-full overflow-hidden">
+            <div id="limit-bar" class="h-full rounded-full bg-emerald-400 transition-all duration-500" style="width:0%"></div>
+          </div>
+          <span id="limit-warning" class="text-[11px] font-medium text-red-400 min-h-[14px] leading-none"></span>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Tab bar -->
+    <div class="flex bg-card border border-line rounded-xl p-1 gap-1 shadow-card">
+      <button class="tab flex-1 py-2 rounded-lg text-sm font-medium transition-all bg-violet-600 text-white shadow-sm" data-tab="add">
+        Add Expense
+      </button>
+      <button class="tab flex-1 py-2 rounded-lg text-sm font-medium transition-all text-slate-400 hover:text-slate-200 hover:bg-line" data-tab="summary">
+        Monthly Summary
+      </button>
+    </div>
+
+    <!-- ── ADD TAB ── -->
+    <div id="tab-add" class="flex flex-col gap-4">
+
+      <!-- Form -->
+      <section class="bg-card border border-line rounded-2xl p-5 shadow-card">
+        <h2 class="text-xs font-semibold uppercase tracking-widest text-slate-500 mb-4">New Transaction</h2>
+        <form id="expense-form" novalidate class="flex flex-col gap-3">
+
+          <div class="flex flex-col gap-1">
+            <label for="item-name" class="text-xs font-medium text-slate-400">Item name</label>
+            <input type="text" id="item-name" placeholder="e.g. Lunch, Grab, Netflix…" autocomplete="off" class="field" />
+            <span class="err-msg" id="err-name"></span>
+          </div>
+
+          <div class="flex flex-col gap-1">
+            <label for="item-amount" class="text-xs font-medium text-slate-400">Amount ($)</label>
+            <input type="number" id="item-amount" placeholder="0.00" min="0.01" step="0.01" class="field" />
+            <span class="err-msg" id="err-amount"></span>
+          </div>
+
+          <div class="flex flex-col gap-1">
+            <label for="item-category" class="text-xs font-medium text-slate-400">Category</label>
+            <div class="flex gap-2">
+              <select id="item-category" class="field flex-1">
+                <option value="">Select category</option>
+                <option value="Food">Food</option>
+                <option value="Transport">Transport</option>
+                <option value="Fun">Fun</option>
+              </select>
+              <button type="button" id="add-cat-btn" title="Add custom category"
+                class="px-3.5 bg-line border border-line rounded-xl text-violet-400 text-lg font-light hover:border-violet-500 hover:bg-violet-950/40 transition-colors leading-none">+</button>
+            </div>
+            <div id="custom-cat-editor" class="hidden flex gap-2 mt-1">
+              <input type="text" id="custom-cat-input" placeholder="Category name" maxlength="24" class="field flex-1" />
+              <button type="button" id="save-cat-btn"
+                class="bg-violet-600 hover:bg-violet-500 text-white text-xs font-semibold px-4 rounded-xl transition-colors whitespace-nowrap">Add</button>
+            </div>
+            <span class="err-msg" id="err-category"></span>
+          </div>
+
+          <button type="submit"
+            class="mt-1 w-full bg-violet-600 hover:bg-violet-500 active:scale-[0.98] text-white font-semibold py-3 rounded-xl transition-all shadow-sm text-sm">
+            Add Transaction
+          </button>
+        </form>
+      </section>
+
+      <!-- Chart -->
+      <section class="bg-card border border-line rounded-2xl p-5 shadow-card">
+        <h2 class="text-xs font-semibold uppercase tracking-widest text-slate-500 mb-4">Spending by Category</h2>
+        <div class="flex items-center justify-center min-h-[200px] relative">
+          <canvas id="pie-chart" class="max-w-[200px] max-h-[200px]"></canvas>
+          <div id="chart-empty" class="absolute flex flex-col items-center gap-2 text-center">
+            <span class="text-3xl">📊</span>
+            <p class="text-sm text-slate-500">No data yet.<br/>Add your first transaction.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Transaction list -->
+      <section>
+        <div class="flex items-center justify-between mb-3 px-1">
+          <h2 class="text-xs font-semibold uppercase tracking-widest text-slate-500">Transactions</h2>
+          <span id="tx-count" class="text-xs text-slate-600"></span>
+        </div>
+        <ul id="transaction-list" class="flex flex-col gap-2 list-none"></ul>
+        <div id="tx-empty" class="hidden flex flex-col items-center gap-2 py-10 text-center">
+          <span class="text-3xl">🧾</span>
+          <p class="text-sm text-slate-500">No transactions yet.<br/>Add one above to get started.</p>
+        </div>
+      </section>
+    </div>
+
+    <!-- ── SUMMARY TAB ── -->
+    <div id="tab-summary" class="hidden flex flex-col gap-4">
+
+      <div class="flex items-center justify-between bg-card border border-line rounded-xl px-4 py-3 shadow-card">
+        <button id="prev-month"
+          class="w-8 h-8 flex items-center justify-center rounded-lg text-slate-400 hover:text-violet-300 hover:bg-line transition-colors text-xl leading-none">‹</button>
+        <span id="summary-month-label" class="font-semibold text-slate-100 text-sm"></span>
+        <button id="next-month"
+          class="w-8 h-8 flex items-center justify-center rounded-lg text-slate-400 hover:text-violet-300 hover:bg-line transition-colors text-xl leading-none">›</button>
+      </div>
+
+      <div id="summary-stats" class="grid grid-cols-2 gap-3"></div>
+
+      <div>
+        <h2 class="text-xs font-semibold uppercase tracking-widest text-slate-500 mb-3 px-1">Transactions</h2>
+        <ul id="summary-list" class="flex flex-col gap-2 list-none"></ul>
+      </div>
+    </div>
+
+  </main>
+
+  <script src="js/app.js"></script>
+</body>
+</html>
